@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Agent SMS Tracker</title>
+  <title>Gulf Coast Foam Party Leads</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     body {
@@ -34,7 +34,7 @@
     .container {
       padding: 12px 8px 24px 8px;
     }
-    .agent {
+    .lead {
       display: grid;
       grid-template-columns: auto 1fr auto;
       align-items: center;
@@ -45,7 +45,7 @@
       background: #020617;
       border: 1px solid #1f2937;
     }
-    .agent input[type="checkbox"] {
+    .lead input[type="checkbox"] {
       width: 18px;
       height: 18px;
       accent-color: #22c55e;
@@ -75,7 +75,11 @@
       font-size: 11px;
       color: #6b7280;
     }
-    .brokerage {
+    .organization {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .meta, .titleline, .emailline {
       font-size: 12px;
       color: #9ca3af;
     }
@@ -150,8 +154,8 @@
     :root { --safe-bottom: env(safe-area-inset-bottom, 0px); }
     .container { padding-bottom: calc(24px + var(--safe-bottom)); }
     @media (hover: none) and (pointer: coarse) {
-      .agent { padding: 14px 16px; }
-      .agent input[type="checkbox"] { width: 22px; height: 22px; }
+      .lead { padding: 14px 16px; }
+      .lead input[type="checkbox"] { width: 22px; height: 22px; }
       .phone { display: inline-block; padding: 8px 10px; font-size: 15px; }
       .clear-btn { padding: 6px 10px; font-size: 12px; }
     }
@@ -162,9 +166,9 @@
       .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .tab-btn, .script-btn { font-size: 14px; padding: 10px 14px; width: 100%; }
       .badge { font-size: 12px; }
-      .agent { padding: 16px 18px; }
+      .lead { padding: 16px 18px; }
       .name { font-size: 16px; }
-      .brokerage { font-size: 13px; }
+      .organization { font-size: 13px; }
       .phone { font-size: 16px; }
       .btn { font-size: 16px; padding: 10px 14px; }
       .fab { width: 60px; height: 60px; font-size: 30px; bottom: calc(20px + var(--safe-bottom)); }
@@ -183,8 +187,8 @@
       var templates = [];
       var pickerAlways = true;
       function updateCounts(){
-        var a = document.querySelectorAll('#active .agent').length;
-        var c = document.querySelectorAll('#completed .agent').length;
+        var a = document.querySelectorAll('#active .lead').length;
+        var c = document.querySelectorAll('#completed .lead').length;
         var ca = document.getElementById('count-active');
         var cc = document.getElementById('count-completed');
         if(ca) ca.textContent = String(a);
@@ -193,18 +197,18 @@
       function resortActive(){
         var activeEl = document.getElementById('active');
         if(!activeEl) return;
-        var items = Array.from(activeEl.querySelectorAll('.agent')).filter(function(el){ return !el.classList.contains('done'); });
+        var items = Array.from(activeEl.querySelectorAll('.lead')).filter(function(el){ return !el.classList.contains('done'); });
         items.sort(function(a,b){ return parseInt(a.dataset.order||'0',10) - parseInt(b.dataset.order||'0',10); });
         items.forEach(function(el){ activeEl.appendChild(el); });
       }
       function sortList(container, mode){
-        var nodes = Array.from(container.querySelectorAll('.agent'));
+        var nodes = Array.from(container.querySelectorAll('.lead'));
         nodes.sort(function(a,b){
           var nA = (a.querySelector('.name')?.textContent || '').toLowerCase();
           var nB = (b.querySelector('.name')?.textContent || '').toLowerCase();
-          var brA = (a.querySelector('.brokerage')?.textContent || '').toLowerCase();
-          var brB = (b.querySelector('.brokerage')?.textContent || '').toLowerCase();
-          if(mode==='brokerage'){
+          var brA = (a.querySelector('.organization')?.textContent || '').toLowerCase();
+          var brB = (b.querySelector('.organization')?.textContent || '').toLowerCase();
+          if(mode==='organization'){
             var cmp = brA.localeCompare(brB);
             return cmp !== 0 ? cmp : nA.localeCompare(nB);
           } else {
@@ -216,19 +220,38 @@
       function getScript(){
         var s = localStorage.getItem('smsScript');
         if(s && s.trim()) return s;
-        return 'Hey {name}, I\u2019m Blake Daniels. I build websites and do media and marketing to help people grow their business. I saw your profile on your brokerage\u2019s site. Do you have your own personal website or do you just use the brokerage site?';
+        return 'Hi {contact_name}, this is Gulf Coast Foam Party. We bring epic foam and snow parties to schools, daycares, city events, and organizations. Are you the best contact for booking for {org_name}?';
       }
-      function renderScript(data){
-        var tpl = getScript();
-        return tpl.replace(/\{name\}/g, data.name || '')
-                  .replace(/\{brokerage\}/g, data.brokerage || '');
+      function getEmailSubject(){
+        var s = localStorage.getItem('emailSubject');
+        if(s && s.trim()) return s;
+        return 'Foam Party Inquiry for {org_name}';
       }
+      function renderText(text, data){
+        var tpl = text || '';
+        var rep = {
+          name: data.contact_name || data.name || '',
+          organization: data.organization_name || data.organization || '',
+          contact_name: data.contact_name || data.name || '',
+          org_name: data.organization_name || data.organization || '',
+          org_type: data.organization_type || '',
+          city: data.city || '',
+          county: data.county || '',
+          title: data.title || '',
+          email: data.email || '',
+          phone: data.phone || ''
+        };
+        Object.keys(rep).forEach(function(k){ tpl = tpl.replace(new RegExp('\\{'+k+'\\}','g'), rep[k]); });
+        return tpl;
+      }
+      function renderScript(data){ return renderText(getScript(), data) }
+      function renderEmailSubject(data){ return renderText(getEmailSubject(), data) }
       function setRow(phone, checked){
         if(checked){ state[phone] = true; } else { delete state[phone]; }
         localStorage.setItem(KEY, JSON.stringify(state));
-        var row = document.querySelector('.agent input[data-phone="'+phone+'"]');
+        var row = document.querySelector('.lead input[data-phone="'+phone+'"]');
         if(!row) return;
-        var container = row.closest('.agent');
+        var container = row.closest('.lead');
         var cb = container && container.querySelector('input[type="checkbox"]');
         if(cb) cb.checked = checked;
         if(container) container.classList.toggle('done', checked);
@@ -239,7 +262,7 @@
             completedList.appendChild(container);
           } else if(activeList){
             var order = parseInt(container.dataset.order || '0', 10);
-            var candidates = Array.from(activeList.querySelectorAll('.agent')).filter(function(el){ return !el.classList.contains('done') && el !== container; });
+            var candidates = Array.from(activeList.querySelectorAll('.lead')).filter(function(el){ return !el.classList.contains('done') && el !== container; });
             var before = candidates.find(function(el){ return parseInt(el.dataset.order || '0', 10) > order; });
             activeList.insertBefore(container, before || (candidates.length ? candidates[candidates.length-1].nextSibling : activeList.firstChild));
             resortActive();
@@ -269,30 +292,48 @@
       function fetchTemplates(){
         return fetch('/api/templates').then(function(r){ return r.ok ? r.json() : []; }).then(function(data){ templates = Array.isArray(data) ? data : []; if(!templates.length){ templates = [{ id:'local-default', name:'Default', text:getScript(), is_default:true }]; } }).catch(function(){ templates = [{ id:'local-default', name:'Default', text:getScript(), is_default:true }]; });
       }
-      function buildPicker(phone, nameText, brokerageText){
+      function buildPicker(data, opts){
         var ov = document.getElementById('picker-overlay');
         var list = document.getElementById('picker-list');
         if(!ov || !list) return;
         list.innerHTML = '';
-        templates.forEach(function(t){
+        var pool = Array.isArray(templates) ? templates.filter(function(t){ return (opts && opts.type==='email') ? ((t.channel||'sms')==='email') : ((t.channel||'sms')!=='email'); }) : [];
+        pool.forEach(function(t){
           var row = document.createElement('div'); row.className='picker-item';
           var span = document.createElement('span'); span.textContent = t.name;
-          var btn = document.createElement('button'); btn.className='btn'; btn.textContent='Send';
+          var btn = document.createElement('button'); btn.className='btn'; btn.textContent = (opts && opts.type==='email') ? 'Send Email' : 'Send SMS';
           btn.addEventListener('click', function(){
-            var body = (t.text||'').replace(/\{name\}/g, nameText||'').replace(/\{brokerage\}/g, brokerageText||'');
-            var isiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-            var url = isiOS ? ('sms:/open?addresses='+phone+'&body='+encodeURIComponent(body)) : ('sms:'+phone+'?body='+encodeURIComponent(body));
+            var body = renderText(t.text||'', data);
+            if(opts && opts.type==='email'){
+              var subject = t.subject ? renderText(t.subject||'', data) : renderEmailSubject(data);
+              var url = 'mailto:'+encodeURIComponent(String(opts.email||''))+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+              try { window.location.href = url; } catch(_) {}
+            } else {
+              var phone = String(opts && opts.phone || '');
+              var isiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+              var url = isiOS ? ('sms:/open?addresses='+phone+'&body='+encodeURIComponent(body)) : ('sms:'+phone+'?body='+encodeURIComponent(body));
+              try { window.location.href = url; } catch(_) {}
+              setTimeout(function(){ setRow(phone, true); }, 300);
+            }
             ov.style.display='none';
-            try { window.location.href = url; } catch(_) {}
-            setTimeout(function(){ setRow(phone, true); }, 300);
           });
           row.appendChild(span); row.appendChild(btn); list.appendChild(row);
         });
         ov.style.display='flex';
       }
-      function wireAgent(container){
+      function sendSms(phone, body){
+        var isiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        var url = isiOS ? ('sms:/open?addresses='+phone+'&body='+encodeURIComponent(body)) : ('sms:'+phone+'?body='+encodeURIComponent(body));
+        try { window.location.href = url; } catch(_) {}
+      }
+      function sendEmail(email, subject, body){
+        var url = 'mailto:'+encodeURIComponent(String(email||''))+'?subject='+encodeURIComponent(subject||'')+'&body='+encodeURIComponent(body||'');
+        try { window.location.href = url; } catch(_) {}
+      }
+      function wireLead(container){
         var input = container.querySelector('input[type="checkbox"]');
         var link = container.querySelector('a.phone');
+        var emailLink = container.querySelector('a.email');
         var phone = input ? input.getAttribute('data-phone') : null;
         if(!phone && link){
           var rawHref = link.getAttribute('href') || '';
@@ -305,7 +346,17 @@
         if(!phone){ return; }
         var fullName = (container.querySelector('.name')?.textContent || '').trim();
         var nameText = fullName.split(/\s+/)[0] || fullName;
-        var brokerageText = (container.querySelector('.brokerage')?.textContent || '').trim();
+        var organizationText = (container.querySelector('.organization')?.textContent || '').trim();
+        var data = {
+          phone: phone,
+          contact_name: fullName,
+          organization_name: organizationText,
+          organization_type: container.dataset.orgType || '',
+          city: container.dataset.city || '',
+          county: container.dataset.county || '',
+          title: container.dataset.title || '',
+          email: container.dataset.email || ''
+        };
         if(state[phone]){
           input.checked = true;
           container.classList.add('done');
@@ -315,17 +366,31 @@
           try { link.setAttribute('href', '#'); } catch(_) {}
           link.addEventListener('click', function(e){
             e.preventDefault();
-            if(pickerAlways){ buildPicker(phone, nameText, brokerageText); }
+            if(pickerAlways){ buildPicker(data, { type:'sms', phone: phone }); }
             else {
-              var def = templates.find(function(t){ return t.is_default; }) || templates[0] || { text:getScript() };
-              var body = (def.text||'').replace(/\{name\}/g, nameText||'').replace(/\{brokerage\}/g, brokerageText||'');
-              var isiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-              var url = isiOS ? ('sms:/open?addresses='+phone+'&body='+encodeURIComponent(body)) : ('sms:'+phone+'?body='+encodeURIComponent(body));
-              try { window.location.href = url; } catch(_) {}
+              var pool = Array.isArray(templates) ? templates.filter(function(t){ return (t.channel||'sms')!=='email'; }) : [];
+              var def = pool.find(function(t){ return t.is_default; }) || pool[0] || { text:getScript() };
+              var body = renderText(def.text||'', data);
+              sendSms(phone, body);
               setTimeout(function(){ setRow(phone, true); }, 300);
             }
           });
           link.dataset.smsWired = '1';
+        }
+        if(emailLink && !emailLink.dataset.emailWired){
+          try { emailLink.setAttribute('href', '#'); } catch(_) {}
+          emailLink.addEventListener('click', function(e){
+            e.preventDefault();
+            if(pickerAlways){ buildPicker(data, { type:'email', email: data.email }); }
+            else {
+              var pool = Array.isArray(templates) ? templates.filter(function(t){ return (t.channel||'sms')==='email'; }) : [];
+              var def = pool.find(function(t){ return t.is_default; }) || pool[0] || { text:getScript(), subject:'' };
+              var subject = def.subject ? renderText(def.subject||'', data) : renderEmailSubject(data);
+              var body = renderText(def.text||'', data);
+              sendEmail(data.email, subject, body);
+            }
+          });
+          emailLink.dataset.emailWired = '1';
         }
         var nameEl = container.querySelector('.name');
         if(nameEl){ nameEl.addEventListener('click', function(){ setRow(phone, true); }); }
@@ -339,21 +404,37 @@
           phoneRow.appendChild(clear);
         }
       }
-      function createAgent(name, phoneDigits, brokerage){
+      function createLead(data){
         var container = document.createElement('div');
-        container.className = 'agent';
+        container.className = 'lead';
         var smsHref = '#';
+        var phoneDigits = String(data.phone||'');
+        var contact = String(data.contact_name||data.name||'Unknown');
+        var orgName = String(data.organization_name||data.organization||'');
+        var orgType = String(data.organization_type||'');
+        var city = String(data.city||'');
+        var county = String(data.county||'');
+        var title = String(data.title||'');
+        var email = String(data.email||'');
         container.innerHTML = `
           <input type="checkbox" data-phone="${phoneDigits}" />
           <div class="info">
-            <div class="name">${name}</div>
-            <div class="brokerage">${brokerage||''}</div>
+            <div class="name">${contact}</div>
+            <div class="organization">${orgName}</div>
+            ${orgType||city||county?`<div class="meta">${[orgType, city, county].filter(Boolean).join(' · ')}</div>`:''}
+            ${title?`<div class="titleline">${title}</div>`:''}
+            ${email?`<div class="emailline"><a href="mailto:${email}" class="email">${email}</a></div>`:''}
             <div class="phone-row">
               <div class="phone-label">Tap to text:</div>
               <a class="phone" href="${smsHref}">${formatPhone(phoneDigits)}</a>
             </div>
           </div>`;
         container.dataset.order = String(++maxOrder);
+        container.dataset.orgType = orgType;
+        container.dataset.city = city;
+        container.dataset.county = county;
+        container.dataset.title = title;
+        container.dataset.email = email;
         return container;
       }
       function parseLine(line){
@@ -364,17 +445,17 @@
         if(!phoneDigits) return null;
         var cleaned = line.replace(phoneMatch[0],' ').replace(/[\s\-]+/g,' ').trim();
         var parts = cleaned.split(/[|,;\t]/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length; });
-        var name = null, brokerage = null;
+        var name = null, organization = null;
         if(parts.length >= 2){
           name = parts[0];
-          brokerage = parts.slice(1).join(', ');
+          organization = parts.slice(1).join(', ');
         } else if(parts.length === 1){
           name = parts[0];
         }
-        return { name: name || 'Unknown', phone: phoneDigits, brokerage: brokerage || '' };
+        return { name: name || 'Unknown', phone: phoneDigits, organization: organization || '' };
       }
       document.addEventListener('DOMContentLoaded', function(){
-        var rows = Array.from(document.querySelectorAll('.agent'));
+        var rows = Array.from(document.querySelectorAll('.lead'));
         var boundaryIndex = rows.findIndex(function(container){
           var n = container.querySelector('.name');
           return n && n.textContent.trim().toLowerCase() === 'jodie wyrick';
@@ -386,12 +467,10 @@
           if(!input) return;
           var phone = input.getAttribute('data-phone');
           var nameEl = container.querySelector('.name');
-          if(nameEl && !container.querySelector('.brokerage')){
+          if(nameEl && !container.querySelector('.organization')){
             var b = document.createElement('div');
-            b.className = 'brokerage';
-            b.textContent = (boundaryIndex >= 0 && idx <= boundaryIndex)
-              ? 'Busch Realty Group'
-              : 'Keller Williams MS Gulf Coast - Biloxi';
+            b.className = 'organization';
+            b.textContent = '';
             nameEl.insertAdjacentElement('afterend', b);
           }
           if(state[phone]){
@@ -421,16 +500,16 @@
             });
           phoneRow.appendChild(clear);
         }
-        wireAgent(container);
+        wireLead(container);
         });
         function sortList(container, mode){
-          var nodes = Array.from(container.querySelectorAll('.agent'));
+          var nodes = Array.from(container.querySelectorAll('.lead'));
           nodes.sort(function(a,b){
             var nA = (a.querySelector('.name')?.textContent || '').toLowerCase();
             var nB = (b.querySelector('.name')?.textContent || '').toLowerCase();
-            var brA = (a.querySelector('.brokerage')?.textContent || '').toLowerCase();
-            var brB = (b.querySelector('.brokerage')?.textContent || '').toLowerCase();
-            if(mode==='brokerage'){
+            var brA = (a.querySelector('.organization')?.textContent || '').toLowerCase();
+            var brB = (b.querySelector('.organization')?.textContent || '').toLowerCase();
+            if(mode==='organization'){
               var cmp = brA.localeCompare(brB);
               return cmp !== 0 ? cmp : nA.localeCompare(nB);
             } else {
@@ -446,34 +525,41 @@
           if(activeEl) sortList(activeEl, mode);
           if(completedEl) sortList(completedEl, mode);
           var sortNameBtn = document.getElementById('sort-name');
-          var sortBrokerageBtn = document.getElementById('sort-brokerage');
-          if(sortNameBtn && sortBrokerageBtn){
+          var sortOrgBtn = document.getElementById('sort-organization');
+          if(sortNameBtn && sortOrgBtn){
             sortNameBtn.classList.toggle('active', mode==='name');
-            sortBrokerageBtn.classList.toggle('active', mode==='brokerage');
+            sortOrgBtn.classList.toggle('active', mode==='organization');
           }
         }
         applyCurrentSort();
         updateCounts();
 
         var searchInput = document.getElementById('search');
-        if(searchInput){
-          searchInput.addEventListener('input', function(){
-            var q = searchInput.value.trim().toLowerCase();
-            var current = (document.getElementById('completed').style.display === 'none') ? document.getElementById('active') : document.getElementById('completed');
-            Array.from(current.querySelectorAll('.agent')).forEach(function(container){
-              var nameText = (container.querySelector('.name')?.textContent || '').toLowerCase();
-              var brokerText = (container.querySelector('.brokerage')?.textContent || '').toLowerCase();
-              var match = !q || nameText.includes(q) || brokerText.includes(q);
-              container.style.display = match ? '' : 'none';
-            });
+        var filterTypeSel = document.getElementById('filter-type');
+        function applyFilters(){
+          var q = (searchInput ? searchInput.value.trim().toLowerCase() : '');
+          var tval = (filterTypeSel ? filterTypeSel.value.trim().toLowerCase() : '');
+          var current = (document.getElementById('completed').style.display === 'none') ? document.getElementById('active') : document.getElementById('completed');
+          Array.from(current.querySelectorAll('.lead')).forEach(function(container){
+            var nameText = (container.querySelector('.name')?.textContent || '').toLowerCase();
+            var orgText = (container.querySelector('.organization')?.textContent || '').toLowerCase();
+            var metaText = (container.querySelector('.meta')?.textContent || '').toLowerCase();
+            var titleText = (container.querySelector('.titleline')?.textContent || '').toLowerCase();
+            var emailText = (container.querySelector('.emailline')?.textContent || '').toLowerCase();
+            var orgType = String(container.dataset.orgType || '').toLowerCase();
+            var typeMatch = !tval || orgType === tval;
+            var textMatch = !q || nameText.includes(q) || orgText.includes(q) || metaText.includes(q) || titleText.includes(q) || emailText.includes(q);
+            container.style.display = (typeMatch && textMatch) ? '' : 'none';
           });
         }
+        if(searchInput){ searchInput.addEventListener('input', applyFilters); }
+        if(filterTypeSel){ filterTypeSel.addEventListener('change', applyFilters); }
 
         function applyServerCheckmarks(list){
           list.forEach(function(item){
             var phone = String(item.phone || '');
             var checked = !!item.checked;
-            var input = document.querySelector('.agent input[data-phone="'+phone+'"]');
+            var input = document.querySelector('.lead input[data-phone="'+phone+'"]');
             if(!input) return;
             setRow(phone, checked);
           });
@@ -489,29 +575,36 @@
         function initSync(){
           fetchServerCheckmarks();
           setInterval(fetchServerCheckmarks, 15000);
-          fetchAgents();
+          fetchLeads();
         }
 
-        function fetchAgents(){
-          fetch('/api/agents')
+        function fetchLeads(){
+          fetch('/api/leads')
             .then(function(r){ return r.ok ? r.json() : []; })
           .then(function(list){
               if(!Array.isArray(list)) return;
               var containerEl = document.getElementById('active');
-              var existingPhones = new Set(Array.from(document.querySelectorAll('.agent input[data-phone]')).map(function(i){ return i.getAttribute('data-phone'); }));
+              var existingPhones = new Set(Array.from(document.querySelectorAll('.lead input[data-phone]')).map(function(i){ return i.getAttribute('data-phone'); }));
               list.forEach(function(item){
                 var phone = String(item.phone || '');
                 if(!phone || existingPhones.has(phone)) return;
-                var name = String(item.name || 'Unknown');
-                var brokerage = String(item.brokerage || '');
-                var el = createAgent(name, phone, brokerage);
+                var el = createLead({
+                  phone: phone,
+                  contact_name: String(item.contact_name || item.name || 'Unknown'),
+                  organization_name: String(item.organization_name || item.organization || ''),
+                  organization_type: String(item.organization_type || ''),
+                  city: String(item.city || ''),
+                  county: String(item.county || ''),
+                  title: String(item.title || ''),
+                  email: String(item.email || '')
+                });
                 var initialChecked = !!state[phone];
                 if(initialChecked && document.getElementById('completed')){
                   document.getElementById('completed').appendChild(el);
                 } else {
                   containerEl.appendChild(el);
                 }
-                wireAgent(el);
+                wireLead(el);
                 // apply check state if present in local storage
                 var input = el.querySelector('input[type="checkbox"]');
                 if(input){
@@ -519,7 +612,7 @@
                   el.classList.toggle('done', initialChecked);
                 }
               });
-              applyCurrentSort(); updateCounts();
+              applyCurrentSort(); updateCounts(); applyFilters();
             })
             .catch(function(){});
         }
@@ -551,11 +644,12 @@
         if(tabC) tabC.addEventListener('click', function(){ showTab(false); });
         showTab(true);
         var sortNameBtn = document.getElementById('sort-name');
-        var sortBrokerageBtn = document.getElementById('sort-brokerage');
+        var sortOrgBtn = document.getElementById('sort-organization');
         if(sortNameBtn){ sortNameBtn.addEventListener('click', function(){ localStorage.setItem('sortMode','name'); applyCurrentSort(); }); }
-        if(sortBrokerageBtn){ sortBrokerageBtn.addEventListener('click', function(){ localStorage.setItem('sortMode','brokerage'); applyCurrentSort(); }); }
+        if(sortOrgBtn){ sortOrgBtn.addEventListener('click', function(){ localStorage.setItem('sortMode','organization'); applyCurrentSort(); }); }
         checkAuth().then(function(ok){ if(ok){ authed = true; hideLogin(); initSync(); } else { showLogin(); } });
         fetchTemplates();
+        Array.from(document.querySelectorAll('.lead')).forEach(function(el){ try{ wireLead(el) }catch(_){ } });
         var tgl = document.getElementById('toggle-picker');
         if(tgl){ var saved = localStorage.getItem('smsAlwaysPicker'); if(saved!==null){ pickerAlways = saved==='true'; } tgl.textContent = 'Always Show Picker: '+(pickerAlways?'On':'Off'); tgl.addEventListener('click', function(){ pickerAlways = !pickerAlways; localStorage.setItem('smsAlwaysPicker', String(pickerAlways)); tgl.textContent = 'Always Show Picker: '+(pickerAlways?'On':'Off'); }); }
         var pc = document.getElementById('picker-cancel'); if(pc){ pc.addEventListener('click', function(){ var ov = document.getElementById('picker-overlay'); if(ov) ov.style.display='none'; }); }
@@ -568,11 +662,11 @@
         var scriptAdd = document.getElementById('script-add');
         var scriptEditor = document.getElementById('script-editor');
         var scriptCancelEdit = document.getElementById('script-cancel-edit');
-        function getScript(){ var s = localStorage.getItem('smsScript'); return (s && s.trim()) ? s : 'Hey {name}, I\u2019m Blake Daniels. I build websites and do media and marketing to help people grow their business. I saw your profile on your brokerage\u2019s site. Do you have your own personal website or do you just use the brokerage site?'; }
-        function renderTemplateList(){ var box = document.getElementById('script-list'); if(!box) return; box.innerHTML=''; templates.forEach(function(t){ var row=document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='center'; var nameSpan=document.createElement('span'); nameSpan.textContent=t.name; nameSpan.style.flex='1'; var editBtn=document.createElement('button'); editBtn.className='btn'; editBtn.textContent='Edit'; var delBtn=document.createElement('button'); delBtn.className='btn'; delBtn.textContent='Delete'; editBtn.addEventListener('click', function(){ scriptTitle.value=t.name; scriptText.value=t.text; scriptText.dataset.editId=t.id; if(scriptEditor) scriptEditor.style.display='grid'; }); delBtn.addEventListener('click', function(){ fetch('/api/templates?id='+encodeURIComponent(t.id), { method:'DELETE' }).then(function(r){ return r.ok }).then(function(){ return fetch('/api/templates'); }).then(function(r){ return r.ok ? r.json() : []; }).then(function(data){ templates=Array.isArray(data)?data:[]; renderTemplateList(); }).catch(function(){}); }); row.appendChild(nameSpan); row.appendChild(editBtn); row.appendChild(delBtn); box.appendChild(row); }); }
-        if(openScript && scriptOverlay && scriptText && scriptSave && scriptClose){ openScript.addEventListener('click', function(){ fetch('/api/templates').then(function(r){ return r.ok ? r.json() : []; }).then(function(data){ templates=Array.isArray(data)?data:[]; renderTemplateList(); }); scriptTitle.value=''; scriptText.value=''; scriptText.dataset.editId=''; if(scriptEditor) scriptEditor.style.display='none'; scriptOverlay.style.display='flex'; }); if(scriptAdd){ scriptAdd.addEventListener('click', function(){ scriptTitle.value=''; scriptText.value=''; scriptText.dataset.editId=''; if(scriptEditor) scriptEditor.style.display='grid'; }); } if(scriptCancelEdit){ scriptCancelEdit.addEventListener('click', function(){ if(scriptEditor) scriptEditor.style.display='none'; }); } scriptClose.addEventListener('click', function(){ scriptOverlay.style.display='none'; }); scriptSave.addEventListener('click', function(){ var title=(scriptTitle.value||'').trim()||'Untitled'; var text=(scriptText.value||'').trim(); if(!text){ return } var payload={ name:title, text:text }; var editId=scriptText.dataset.editId||''; if(editId) payload.id=editId; fetch('/api/templates', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) }).then(function(r){ return r.ok ? r.json() : null }).then(function(){ return fetch('/api/templates'); }).then(function(r){ return r.ok ? r.json() : []; }).then(function(data){ templates=Array.isArray(data)?data:[]; renderTemplateList(); if(scriptEditor) scriptEditor.style.display='none'; }).catch(function(){}); }); }
+        function getScript(){ var s = localStorage.getItem('smsScript'); return (s && s.trim()) ? s : 'Hi {contact_name}, this is Gulf Coast Foam Party. We bring epic foam and snow parties to schools, daycares, city events, and organizations. Are you the best contact for booking for {org_name}?'; }
+        function renderTemplateList(){ var box = document.getElementById('script-list'); if(!box) return; box.innerHTML=''; templates.forEach(function(t){ var row=document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='center'; var nameSpan=document.createElement('span'); var typ=(t.channel||'sms').toUpperCase(); nameSpan.textContent=t.name+' ('+typ+')'; nameSpan.style.flex='1'; var editBtn=document.createElement('button'); editBtn.className='btn'; editBtn.textContent='Edit'; var delBtn=document.createElement('button'); delBtn.className='btn'; delBtn.textContent='Delete'; editBtn.addEventListener('click', function(){ scriptTitle.value=t.name; scriptText.value=t.text; scriptText.dataset.editId=t.id; var st=document.getElementById('script-type'); var ss=document.getElementById('script-subject'); if(st){ st.value=(t.channel||'sms'); } if(ss){ ss.value=(t.subject||''); ss.style.display = (st && st.value==='email') ? '' : 'none'; } if(scriptEditor) scriptEditor.style.display='grid'; }); delBtn.addEventListener('click', function(){ fetch('/api/templates?id='+encodeURIComponent(t.id), { method:'DELETE' }).then(function(r){ return r.ok }).then(function(){ return fetch('/api/templates'); }).then(function(r){ return r.ok ? r.json() : []; }).then(function(data){ templates=Array.isArray(data)?data:[]; renderTemplateList(); }).catch(function(){}); }); row.appendChild(nameSpan); row.appendChild(editBtn); row.appendChild(delBtn); box.appendChild(row); }); }
+        if(openScript && scriptOverlay && scriptText && scriptSave && scriptClose){ openScript.addEventListener('click', function(){ fetch('/api/templates').then(function(r){ return r.ok ? r.json() : []; }).then(function(data){ templates=Array.isArray(data)?data:[]; renderTemplateList(); }); scriptTitle.value=''; scriptText.value=''; scriptText.dataset.editId=''; var st=document.getElementById('script-type'); var ss=document.getElementById('script-subject'); if(st){ st.value='sms'; } if(ss){ ss.value=''; ss.style.display='none'; } if(scriptEditor) scriptEditor.style.display='none'; scriptOverlay.style.display='flex'; }); if(scriptAdd){ scriptAdd.addEventListener('click', function(){ scriptTitle.value=''; scriptText.value=''; scriptText.dataset.editId=''; var st=document.getElementById('script-type'); var ss=document.getElementById('script-subject'); if(st){ st.value='sms'; } if(ss){ ss.value=''; ss.style.display='none'; } if(scriptEditor) scriptEditor.style.display='grid'; }); } if(scriptCancelEdit){ scriptCancelEdit.addEventListener('click', function(){ if(scriptEditor) scriptEditor.style.display='none'; }); } scriptClose.addEventListener('click', function(){ scriptOverlay.style.display='none'; }); var st=document.getElementById('script-type'); var ss=document.getElementById('script-subject'); if(st){ st.addEventListener('change', function(){ if(ss){ ss.style.display = (st.value==='email') ? '' : 'none'; } }); } scriptSave.addEventListener('click', function(){ var title=(scriptTitle.value||'').trim()||'Untitled'; var text=(scriptText.value||'').trim(); var typeSel=document.getElementById('script-type'); var subjInput=document.getElementById('script-subject'); var channel=(typeSel && typeSel.value)||'sms'; var subject=(subjInput && subjInput.value)||''; if(channel==='email' && !subject.trim()){ return } if(!text){ return } var payload={ name:title, text:text, channel:channel, subject:subject }; var editId=scriptText.dataset.editId||''; if(editId) payload.id=editId; fetch('/api/templates', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) }).then(function(r){ return r.ok ? r.json() : null }).then(function(){ return fetch('/api/templates'); }).then(function(r){ return r.ok ? r.json() : []; }).then(function(data){ templates=Array.isArray(data)?data:[]; renderTemplateList(); if(scriptEditor) scriptEditor.style.display='none'; }).catch(function(){}); }); }
 
-        var fab = document.getElementById('add-agent-fab');
+        var fab = document.getElementById('add-lead-fab');
         if(fab){ fab.addEventListener('click', function(){ var o = document.getElementById('add-overlay'); if(o) o.style.display = 'flex'; }); }
         var cancelBtn = document.getElementById('add-cancel');
         if(cancelBtn){ cancelBtn.addEventListener('click', function(){ var o = document.getElementById('add-overlay'); if(o) o.style.display = 'none'; }); }
@@ -580,7 +674,7 @@
         var modeBulk = document.getElementById('mode-bulk');
         var bulkContainer = document.getElementById('bulk-container');
         function setMode(single){
-          var n = document.getElementById('add-name');
+          var n = document.getElementById('add-contact-name');
           var p = document.getElementById('add-phone');
           var s = document.getElementById('add-save');
           var err = document.getElementById('add-error');
@@ -604,59 +698,86 @@
         var addBtn = document.getElementById('add-save');
         if(addBtn){
           addBtn.addEventListener('click', function(){
-            var name = document.getElementById('add-name').value.trim();
-            var phoneRaw = document.getElementById('add-phone').value.trim();
-            var brokerage = document.getElementById('add-brokerage').value.trim();
-            var phoneDigits = normalizePhone(phoneRaw);
-            var err = document.getElementById('add-error');
-            if(!phoneDigits){ if(err){ err.style.display='block'; err.textContent='Enter a valid 10-digit phone'; } return; }
-            fetch('/api/agents', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name:name, phone:phoneDigits, brokerage:brokerage }) })
-              .then(function(r){ if(r.status===401) throw new Error('unauthorized'); if(r.status>=500) throw new Error('server'); if(!r.ok) throw new Error('bad'); return r.json(); })
-              .then(function(){
-                var el = createAgent(name || 'Unknown', phoneDigits, brokerage || '');
+          var contact_name = document.getElementById('add-contact-name').value.trim();
+          var phoneRaw = document.getElementById('add-phone').value.trim();
+          var organization_name = document.getElementById('add-organization').value.trim();
+          var organization_type = document.getElementById('add-org-type').value.trim();
+          var city = document.getElementById('add-city').value.trim();
+          var county = document.getElementById('add-county').value.trim();
+          var title = document.getElementById('add-title').value.trim();
+          var email = document.getElementById('add-email').value.trim();
+          var phoneDigits = normalizePhone(phoneRaw);
+          var err = document.getElementById('add-error');
+          if(!phoneDigits){ if(err){ err.style.display='block'; err.textContent='Enter a valid 10-digit phone'; } return; }
+          var payload = { contact_name, phone: phoneDigits, organization_name, organization_type, city, county, title, email };
+          fetch('/api/leads', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+            .then(function(r){ if(r.status===401) throw new Error('unauthorized'); if(r.status>=500) throw new Error('server'); if(!r.ok) throw new Error('bad'); return r.json(); })
+            .then(function(){
+                var el = createLead(payload);
                 var containerEl = document.getElementById('active');
                 containerEl.appendChild(el);
-                wireAgent(el);
+                wireLead(el);
                 var o = document.getElementById('add-overlay'); if(o) o.style.display='none';
-                document.getElementById('add-name').value='';
+                document.getElementById('add-contact-name').value='';
                 document.getElementById('add-phone').value='';
-                document.getElementById('add-brokerage').value='';
+                document.getElementById('add-organization').value='';
+                document.getElementById('add-org-type').value='';
+                document.getElementById('add-city').value='';
+                document.getElementById('add-county').value='';
+                document.getElementById('add-title').value='';
+                document.getElementById('add-email').value='';
                 if(err){ err.style.display='none'; }
-                applyCurrentSort(); updateCounts();
+              applyCurrentSort(); updateCounts(); applyFilters();
               })
-              .catch(function(e){ if(err){ err.style.display='block'; err.textContent = e && e.message==='server' ? 'Server error (DB not ready). Try again after redeploy.' : 'Could not add agent (check login)'; } if(e && e.message==='unauthorized'){ showLogin(); } });
+            .catch(function(e){ if(err){ err.style.display='block'; err.textContent = e && e.message==='server' ? 'Server error (DB not ready). Try again after redeploy.' : 'Could not add lead (check login)'; } if(e && e.message==='unauthorized'){ showLogin(); } });
           });
         }
         var bulkSave = document.getElementById('bulk-save');
         if(bulkSave){
           bulkSave.addEventListener('click', function(){
             var linesRaw = document.getElementById('bulk-lines').value || '';
-            var brokerage = document.getElementById('add-brokerage').value.trim();
+            var defaultOrgName = document.getElementById('add-organization').value.trim();
             var err = document.getElementById('bulk-error');
             var lines = linesRaw.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l.length; });
-            var items = [];
-            var phoneRe = /(?:\+?1[\s\-\.]*)?\(?([2-9][0-9]{2})\)?[\s\-\.]*([0-9]{3})[\s\-\.]*([0-9]{4})/;
-            lines.forEach(function(line){
-              var m = phoneRe.exec(line);
-              var phoneDigits = null;
-              var name = '';
-              if(m){
-                phoneDigits = (m[1]||'')+(m[2]||'')+(m[3]||'');
-                name = line.replace(m[0], ' ').replace(/\s+/g,' ').trim();
-              } else {
-                var digits = (line.match(/\d+/g)||[]).join('');
-                var d = normalizePhone(digits);
-                if(d){ phoneDigits = d; name = line.replace(/\d+/g,' ').replace(/\s+/g,' ').trim(); }
-              }
-              if(phoneDigits){ items.push({ name: name || 'Unknown', phone: phoneDigits, brokerage: brokerage }); }
-            });
+            function parseKV(line){
+              var obj = { organization_type:'', organization_name:'', city:'', county:'', contact_name:'', title:'', email:'', phone:'' };
+              var parts = line.split(/[|,;\t]/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length; });
+              parts.forEach(function(seg){
+                var i = seg.indexOf(':');
+                if(i>0){
+                  var k = seg.slice(0,i).trim().toLowerCase();
+                  var v = seg.slice(i+1).trim();
+                  if(k==='organization type'||k==='org type'||k==='type'){ obj.organization_type=v; }
+                  else if(k==='organization name'||k==='org name'||k==='organization'||k==='org'||k==='daycare name'||k==='school name'){ obj.organization_name=v; }
+                  else if(k==='city'){ obj.city=v; }
+                  else if(k==='county'){ obj.county=v; }
+                  else if(k==='contact name'||k==='contact'||k==='name'||k==='decision maker name'){ obj.contact_name=v; }
+                  else if(k==='title'||k==='role'||k==='position'){ obj.title=v; }
+                  else if(k==='email'||k==='e-mail'){ obj.email=v; }
+                  else if(k==='phone'||k==='tel'||k==='cell'||k==='public texting line'||k==='texting line'){ obj.phone=v; }
+                }
+              });
+              return obj;
+            }
+            function parseLineAdvanced(line){
+              var obj = parseKV(line);
+              var emailMatch = line.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+              if(!obj.email && emailMatch){ obj.email = emailMatch[0]; }
+              var digits = (line.match(/\d+/g)||[]).join('');
+              var phoneDigits = normalizePhone(digits);
+              if(!obj.phone && phoneDigits){ obj.phone = phoneDigits; }
+              if(!obj.organization_name){ var leftover = line; if(emailMatch) leftover = leftover.replace(emailMatch[0],' '); if(phoneDigits) leftover = leftover.replace(new RegExp(phoneDigits.replace(/([.*+?^${}()|\[\]\\])/g,'\\$1')), ' '); leftover = leftover.replace(/\s+/g,' ').trim(); var parts = leftover.split(/[|,;\t]/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length; }); if(parts.length){ obj.organization_name = obj.organization_name || parts[0]; if(parts.length>1 && !obj.contact_name){ obj.contact_name = parts[1]; } } }
+              if(defaultOrgName && !obj.organization_name){ obj.organization_name = defaultOrgName; }
+              return obj;
+            }
+            var items = lines.map(parseLineAdvanced).filter(function(it){ return normalizePhone(it.phone) });
             if(!items.length){ if(err){ err.style.display='block'; err.textContent='No valid entries found'; } return; }
-            fetch('/api/agents', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(items) })
+            fetch('/api/leads', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(items) })
               .then(function(r){ if(r.status===401) throw new Error('unauthorized'); if(r.status>=500) throw new Error('server'); if(!r.ok) throw new Error('bad'); return r.json(); })
               .then(function(){
                 var containerEl = document.getElementById('active');
-                var existingPhones = new Set(Array.from(document.querySelectorAll('.agent input[data-phone]')).map(function(i){ return i.getAttribute('data-phone'); }));
-                items.forEach(function(it){ if(existingPhones.has(it.phone)) return; var el = createAgent(it.name, it.phone, it.brokerage); containerEl.appendChild(el); wireAgent(el); existingPhones.add(it.phone); });
+                var existingPhones = new Set(Array.from(document.querySelectorAll('.lead input[data-phone]')).map(function(i){ return i.getAttribute('data-phone'); }));
+                items.forEach(function(it){ if(existingPhones.has(it.phone)) return; var el = createLead(it); containerEl.appendChild(el); wireLead(el); existingPhones.add(it.phone); });
                 document.getElementById('bulk-lines').value='';
                 if(err){ err.style.display='none'; }
                 var o = document.getElementById('add-overlay'); if(o) o.style.display='none';
@@ -672,7 +793,7 @@
     (function(){
       function showAdd(){ var o = document.getElementById('add-overlay'); if(o) o.style.display = 'flex'; }
       function hideAdd(){ var o = document.getElementById('add-overlay'); if(o) o.style.display = 'none'; }
-      var fab = document.getElementById('add-agent-fab');
+      var fab = document.getElementById('add-lead-fab');
       if(fab){ fab.addEventListener('click', function(){ showAdd(); }); }
       var addBtn = document.getElementById('add-save');
       var cancelBtn = document.getElementById('add-cancel');
@@ -681,7 +802,7 @@
       var modeBulk = document.getElementById('mode-bulk');
       var bulkContainer = document.getElementById('bulk-container');
       function setMode(single){
-        var n = document.getElementById('add-name');
+        var n = document.getElementById('add-contact-name');
         var p = document.getElementById('add-phone');
         var s = document.getElementById('add-save');
         var err = document.getElementById('add-error');
@@ -709,58 +830,56 @@
       }
       if(addBtn){
         addBtn.addEventListener('click', function(){
-          var name = document.getElementById('add-name').value.trim();
+          var contact_name = document.getElementById('add-contact-name').value.trim();
           var phoneRaw = document.getElementById('add-phone').value.trim();
-          var brokerage = document.getElementById('add-brokerage').value.trim();
+          var organization_name = document.getElementById('add-organization').value.trim();
+          var organization_type = document.getElementById('add-org-type').value.trim();
+          var city = document.getElementById('add-city').value.trim();
+          var county = document.getElementById('add-county').value.trim();
+          var title = document.getElementById('add-title').value.trim();
+          var email = document.getElementById('add-email').value.trim();
           var phoneDigits = cleanPhone(phoneRaw);
           var err = document.getElementById('add-error');
           if(!phoneDigits){ if(err){ err.style.display='block'; err.textContent='Enter a valid 10-digit phone'; } return; }
-          fetch('/api/agents', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name:name, phone:phoneDigits, brokerage:brokerage }) })
+          var payload = { contact_name, phone: phoneDigits, organization_name, organization_type, city, county, title, email };
+          fetch('/api/leads', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
             .then(function(r){ if(!r.ok) throw new Error('bad'); return r.json(); })
             .then(function(){
-              var el = createAgent(name || 'Unknown', phoneDigits, brokerage || '');
+              var el = createLead(payload);
               var containerEl = document.getElementById('active');
               containerEl.appendChild(el);
-              wireAgent(el);
+              wireLead(el);
               hideAdd();
-              document.getElementById('add-name').value='';
+              document.getElementById('add-contact-name').value='';
               document.getElementById('add-phone').value='';
-              document.getElementById('add-brokerage').value='';
+              document.getElementById('add-organization').value='';
+              document.getElementById('add-org-type').value='';
+              document.getElementById('add-city').value='';
+              document.getElementById('add-county').value='';
+              document.getElementById('add-title').value='';
+              document.getElementById('add-email').value='';
               if(err){ err.style.display='none'; }
             })
-            .catch(function(){ if(err){ err.style.display='block'; err.textContent='Could not add agent (check login)'; } });
+            .catch(function(){ if(err){ err.style.display='block'; err.textContent='Could not add lead (check login)'; } });
         });
       }
       var bulkSave = document.getElementById('bulk-save');
       if(bulkSave){
         bulkSave.addEventListener('click', function(){
           var linesRaw = document.getElementById('bulk-lines').value || '';
-          var brokerage = document.getElementById('add-brokerage').value.trim();
+          var defaultOrgName = document.getElementById('add-organization').value.trim();
           var err = document.getElementById('bulk-error');
           var lines = linesRaw.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l.length; });
-          var items = [];
-          var phoneRe = /(?:\+?1[\s\-\.]*)?\(?([2-9][0-9]{2})\)?[\s\-\.]*([0-9]{3})[\s\-\.]*([0-9]{4})/;
-          lines.forEach(function(line){
-            var m = phoneRe.exec(line);
-            var phoneDigits = null;
-            var name = '';
-            if(m){
-              phoneDigits = (m[1]||'')+(m[2]||'')+(m[3]||'');
-              name = line.replace(m[0], ' ').replace(/\s+/g,' ').trim();
-            } else {
-              var digits = (line.match(/\d+/g)||[]).join('');
-              var d = cleanPhone(digits);
-              if(d){ phoneDigits = d; name = line.replace(/\d+/g,' ').replace(/\s+/g,' ').trim(); }
-            }
-            if(phoneDigits){ items.push({ name: name || 'Unknown', phone: phoneDigits, brokerage: brokerage }); }
-          });
+          function parseKV(line){ var obj = { organization_type:'', organization_name:'', city:'', county:'', contact_name:'', title:'', email:'', phone:'' }; var parts = line.split(/[|,;\t]/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length; }); parts.forEach(function(seg){ var i = seg.indexOf(':'); if(i>0){ var k = seg.slice(0,i).trim().toLowerCase(); var v = seg.slice(i+1).trim(); if(k==='organization type'||k==='org type'||k==='type'){ obj.organization_type=v; } else if(k==='organization name'||k==='org name'||k==='organization'||k==='org'||k==='daycare name'||k==='school name'){ obj.organization_name=v; } else if(k==='city'){ obj.city=v; } else if(k==='county'){ obj.county=v; } else if(k==='contact name'||k==='contact'||k==='name'||k==='decision maker name'){ obj.contact_name=v; } else if(k==='title'||k==='role'||k==='position'){ obj.title=v; } else if(k==='email'||k==='e-mail'){ obj.email=v; } else if(k==='phone'||k==='tel'||k==='cell'||k==='public texting line'||k==='texting line'){ obj.phone=v; } }}); return obj; }
+          function parseLineAdvanced(line){ var obj = parseKV(line); var emailMatch = line.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i); if(!obj.email && emailMatch){ obj.email = emailMatch[0]; } var digits = (line.match(/\d+/g)||[]).join(''); var phoneDigits = cleanPhone(digits); if(!obj.phone && phoneDigits){ obj.phone = phoneDigits; } if(!obj.organization_name){ var leftover = line; if(emailMatch) leftover = leftover.replace(emailMatch[0],' '); if(phoneDigits) leftover = leftover.replace(new RegExp(phoneDigits.replace(/([.*+?^${}()|\[\]\\])/g,'\\$1')), ' '); leftover = leftover.replace(/\s+/g,' ').trim(); var parts = leftover.split(/[|,;\t]/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length; }); if(parts.length){ obj.organization_name = obj.organization_name || parts[0]; if(parts.length>1 && !obj.contact_name){ obj.contact_name = parts[1]; } } } if(defaultOrgName && !obj.organization_name){ obj.organization_name = defaultOrgName; } return obj; }
+          var items = lines.map(parseLineAdvanced).filter(function(it){ return cleanPhone(it.phone) });
           if(!items.length){ if(err){ err.style.display='block'; err.textContent='No valid entries found'; } return; }
-          fetch('/api/agents', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(items) })
+          fetch('/api/leads', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(items) })
             .then(function(r){ if(!r.ok) throw new Error('bad'); return r.json(); })
             .then(function(){
               var containerEl = document.getElementById('active');
-              var existingPhones = new Set(Array.from(document.querySelectorAll('.agent input[data-phone]')).map(function(i){ return i.getAttribute('data-phone'); }));
-              items.forEach(function(it){ if(existingPhones.has(it.phone)) return; var el = createAgent(it.name, it.phone, it.brokerage); containerEl.appendChild(el); wireAgent(el); existingPhones.add(it.phone); });
+              var existingPhones = new Set(Array.from(document.querySelectorAll('.lead input[data-phone]')).map(function(i){ return i.getAttribute('data-phone'); }));
+              items.forEach(function(it){ if(existingPhones.has(it.phone)) return; var el = createLead(it); containerEl.appendChild(el); wireLead(el); existingPhones.add(it.phone); });
               document.getElementById('bulk-lines').value='';
               if(err){ err.style.display='none'; }
               hideAdd();
@@ -777,10 +896,10 @@
       var scriptAdd = document.getElementById('script-add');
       var scriptEditor = document.getElementById('script-editor');
       var scriptCancelEdit = document.getElementById('script-cancel-edit');
-      function getScript(){
+        function getScript(){
         var s = localStorage.getItem('smsScript');
         if(s && s.trim()) return s;
-        return 'Hey {name}, I\u2019m Blake Daniels. I build websites and do media and marketing to help people grow their business. I saw your profile on your brokerage\u2019s site. Do you have your own personal website or do you just use the brokerage site?';
+        return 'Hi {contact_name}, this is Gulf Coast Foam Party. We bring epic foam and snow parties to schools, daycares, city events, and organizations. Are you the best contact for booking for {org_name}?';
       }
       if(openScript && scriptOverlay && scriptText && scriptSave && scriptClose){
         scriptText.value = getScript();
@@ -821,10 +940,10 @@
 </head>
 <body>
   <header>
-    <h1>Agent SMS Tracker</h1>
-    <div class="subtitle">Tap the number to text · check the box after you’ve messaged them.</div>
+    <h1>Gulf Coast Foam Party Leads</h1>
+    <div class="subtitle">Tap the number to text · check the box after you’ve messaged the decision maker.</div>
     <div class="search">
-      <input id="search" type="text" inputmode="search" placeholder="Search by name or brokerage" aria-label="Search agents" />
+      <input id="search" type="text" inputmode="search" placeholder="Search by name or organization" aria-label="Search leads" />
     </div>
     <div class="tabs">
       <button id="tab-show-active" class="tab-btn active" type="button">Active <span id="count-active" class="badge">0</span></button>
@@ -835,7 +954,21 @@
   </header>
   <div class="sort">
     <button id="sort-name" class="sort-btn active" type="button">Sort: Name</button>
-    <button id="sort-brokerage" class="sort-btn" type="button">Sort: Brokerage</button>
+    <button id="sort-organization" class="sort-btn" type="button">Sort: Organization</button>
+  </div>
+  <div class="type-filter" style="display:flex;gap:8px;align-items:center;padding:0 12px;margin-top:6px;">
+    <label for="filter-type" style="color:#9ca3af;font-size:12px;">Type:</label>
+    <select id="filter-type" class="filter-select" style="background:#0b1220;border:1px solid #1f2937;color:#e5e7eb;border-radius:8px;padding:6px;">
+      <option value="">All</option>
+      <option>District</option>
+      <option>Elem School</option>
+      <option>Daycare</option>
+      <option>City</option>
+      <option>YMCA</option>
+      <option>B&G Club</option>
+      <option>Church</option>
+      <option>Other</option>
+    </select>
   </div>
   <div id="login-overlay" class="login-overlay">
     <div class="login-box">
@@ -863,21 +996,36 @@
   </script>
   <div id="add-overlay" class="add-overlay">
     <div class="add-box">
-      <h2>Add Agent</h2>
+      <h2>Add Lead</h2>
       <div class="add-actions">
         <button id="mode-single" type="button" class="btn">Single</button>
         <button id="mode-bulk" type="button" class="btn">Bulk</button>
       </div>
-      <input id="add-name" type="text" placeholder="Name" autocomplete="name">
+      <select id="add-org-type" autocomplete="organization">
+        <option value="">Organization Type</option>
+        <option>District</option>
+        <option>Elem School</option>
+        <option>Daycare</option>
+        <option>City</option>
+        <option>YMCA</option>
+        <option>B&G Club</option>
+        <option>Church</option>
+        <option>Other</option>
+      </select>
+      <input id="add-organization" type="text" placeholder="Organization Name" autocomplete="organization">
+      <input id="add-city" type="text" placeholder="City" autocomplete="address-level2">
+      <input id="add-county" type="text" placeholder="County" autocomplete="address-level2">
+      <input id="add-contact-name" type="text" placeholder="Contact Name" autocomplete="name">
+      <input id="add-title" type="text" placeholder="Title (Principal, Director, Parks & Rec, etc.)" autocomplete="organization-title">
+      <input id="add-email" type="email" placeholder="Email" autocomplete="email">
       <input id="add-phone" type="tel" placeholder="Phone (e.g. 228-669-0211)" autocomplete="tel">
-      <input id="add-brokerage" type="text" placeholder="Brokerage" autocomplete="organization">
       <div id="add-error" style="color:#f87171;font-size:12px;display:none;"></div>
       <div class="add-actions">
         <button id="add-cancel" type="button" class="btn">Cancel</button>
         <button id="add-save" type="button" class="btn">Save</button>
       </div>
       <div id="bulk-container" style="display:none;">
-        <textarea id="bulk-lines" placeholder="One per line: Name Phone (brokerage above applies)"></textarea>
+        <textarea id="bulk-lines" placeholder="One per line. Accepts key:value segments separated by | , ; or tabs. Example: org_name: Biloxi Middle School | contact_name: Jane Doe | title: Principal | email: jane@example.org | phone: 228-555-1234"></textarea>
         <div id="bulk-error" style="color:#f87171;font-size:12px;display:none;"></div>
         <div class="add-actions">
           <button id="bulk-save" type="button" class="btn">Save Batch</button>
@@ -885,7 +1033,7 @@
       </div>
     </div>
   </div>
-  <button id="add-agent-fab" class="fab" aria-label="Add Agent">+</button>
+  <button id="add-lead-fab" class="fab" aria-label="Add Lead">+</button>
   <div id="script-overlay" class="script-overlay" style="display:none;">
     <div class="script-box">
       <h2>Message Script</h2>
@@ -896,7 +1044,12 @@
       <div id="script-list" style="display:grid;gap:8px;"></div>
       <div id="script-editor" style="display:none;">
         <input id="script-title" type="text" placeholder="Title (e.g., Intro A)" autocomplete="off">
-        <textarea id="script-text" placeholder="Use {name} and {brokerage} where needed."></textarea>
+        <select id="script-type">
+          <option value="sms">SMS</option>
+          <option value="email">Email</option>
+        </select>
+        <input id="script-subject" type="text" placeholder="Email Subject (for Email type)" autocomplete="off" style="display:none;">
+        <textarea id="script-text" placeholder="Use {contact_name}, {org_name}, {city}, {county}, {title} as needed."></textarea>
         <div class="add-actions">
           <button id="script-cancel-edit" type="button" class="btn">Cancel Edit</button>
           <button id="script-save" type="button" class="btn">Save</button>
@@ -917,2013 +1070,17 @@
   <div id="completed" class="container" style="display:none;"></div>
   <div id="active" class="container">
     
-    <div class="agent">
-      <input type="checkbox" data-phone="2286690211" />
+    <div class="lead" data-org-type="Daycare" data-city="Gulfport, MS" data-title="Owner / Director" data-email="little.seas.learning@gmail.com">
+      <input type="checkbox" data-phone="2286974482" />
       <div class="info">
-        <div class="name">Jodi Busch</div>
+        <div class="name">Amber Lewis</div>
+        <div class="organization">Little Seas Learning Center</div>
+        <div class="meta">Daycare · Gulfport, MS</div>
+        <div class="titleline">Owner / Director</div>
+        <div class="emailline"><a href="mailto:little.seas.learning@gmail.com" class="email">little.seas.learning@gmail.com</a></div>
         <div class="phone-row">
           <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286690211">(228) 669-0211</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288614414" />
-      <div class="info">
-        <div class="name">Bill Lawler</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288614414">(228) 861-4414</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2513666228" />
-      <div class="info">
-        <div class="name">Carl Watson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12513666228">(251) 366-6228</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286977104" />
-      <div class="info">
-        <div class="name">Jonathan Marshall</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286977104">(228) 697-7104</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282160438" />
-      <div class="info">
-        <div class="name">Kacie Denny</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282160438">(228) 216-0438</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5127056589" />
-      <div class="info">
-        <div class="name">Angela Vasconcellos</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15127056589">(512) 705-6589</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2284241936" />
-      <div class="info">
-        <div class="name">Lee Jordan</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12284241936">(228) 424-1936</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2284242930" />
-      <div class="info">
-        <div class="name">Rachel Cochran</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12284242930">(228) 424-2930</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5402293253" />
-      <div class="info">
-        <div class="name">Brittany Zelaya</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15402293253">(540) 229-3253</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286972397" />
-      <div class="info">
-        <div class="name">Mandy Merritt</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286972397">(228) 697-2397</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5048137885" />
-      <div class="info">
-        <div class="name">Nakia Miller</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15048137885">(504) 813-7885</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6017230140" />
-      <div class="info">
-        <div class="name">Kim Alexander</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16017230140">(601) 723-0140</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288614806" />
-      <div class="info">
-        <div class="name">Kristi Ferguson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288614806">(228) 861-4806</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283271684" />
-      <div class="info">
-        <div class="name">Renate Woodward</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283271684">(228) 327-1684</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283247481" />
-      <div class="info">
-        <div class="name">Velma Johnson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283247481">(228) 324-7481</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286236501" />
-      <div class="info">
-        <div class="name">Jonathan Fernandez</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286236501">(228) 623-6501</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282979501" />
-      <div class="info">
-        <div class="name">Lara Bernich Alley</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282979501">(228) 297-9501</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283437413" />
-      <div class="info">
-        <div class="name">Demetrist Bass</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283437413">(228) 343-7413</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="3018205154" />
-      <div class="info">
-        <div class="name">Noha Banoub</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:13018205154">(301) 820-5154</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="7208479719" />
-      <div class="info">
-        <div class="name">Myranda Bermudez</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:17208479719">(720) 847-9719</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282237095" />
-      <div class="info">
-        <div class="name">Charlotte Blount</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282237095">(228) 223-7095</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6015861675" />
-      <div class="info">
-        <div class="name">Crystal Bramlett</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16015861675">(601) 586-1675</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282385631" />
-      <div class="info">
-        <div class="name">Tammy Briggs</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282385631">(228) 238-5631</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282390598" />
-      <div class="info">
-        <div class="name">Jeenna Brunn</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282390598">(228) 239-0598</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286695328" />
-      <div class="info">
-        <div class="name">Miles Buchanan</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286695328">(228) 669-5328</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282132046" />
-      <div class="info">
-        <div class="name">Kansas B. Carter</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282132046">(228) 213-2046</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286718608" />
-      <div class="info">
-        <div class="name">Lee Cyr</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286718608">(228) 671-8608</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288062301" />
-      <div class="info">
-        <div class="name">Anthony R. Chatman</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288062301">(228) 806-2301</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2285471435" />
-      <div class="info">
-        <div class="name">Jamie Daniels</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12285471435">(228) 547-1435</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288619069" />
-      <div class="info">
-        <div class="name">Susan Daniels</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288619069">(228) 861-9069</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288067474" />
-      <div class="info">
-        <div class="name">Tabari Daniels</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288067474">(228) 806-7474</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283438314" />
-      <div class="info">
-        <div class="name">Scypion Davis</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283438314">(228) 343-8314</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283436820" />
-      <div class="info">
-        <div class="name">Terry Davis</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283436820">(228) 343-6820</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282341414" />
-      <div class="info">
-        <div class="name">Tywana Daughtry</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282341414">(228) 234-1414</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6019517545" />
-      <div class="info">
-        <div class="name">Amber Deschamp</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16019517545">(601) 951-7545</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282176780" />
-      <div class="info">
-        <div class="name">Cody Ezell</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282176780">(228) 217-6780</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283411416" />
-      <div class="info">
-        <div class="name">Jean Evans</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283411416">(228) 341-1416</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="8082952137" />
-      <div class="info">
-        <div class="name">Kevin Fajardo</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:18082952137">(808) 295-2137</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2287314088" />
-      <div class="info">
-        <div class="name">Brandy Ferrell</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12287314088">(228) 731-4088</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282148500" />
-      <div class="info">
-        <div class="name">Shaya Felix</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282148500">(228) 214-8500</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6464962897" />
-      <div class="info">
-        <div class="name">Sara Guice</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16464962897">(646) 496-2897</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282972687" />
-      <div class="info">
-        <div class="name">Kristin Guthrie</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282972687">(228) 297-2687</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283245239" />
-      <div class="info">
-        <div class="name">Pam Hall</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283245239">(228) 324-5239</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2285479175" />
-      <div class="info">
-        <div class="name">Re’gene Hall</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12285479175">(228) 547-9175</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283572149" />
-      <div class="info">
-        <div class="name">Vinecia Hawkins</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283572149">(228) 357-2149</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282299048" />
-      <div class="info">
-        <div class="name">Cindy Hoang</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282299048">(228) 229-9048</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2514015880" />
-      <div class="info">
-        <div class="name">Isaac Hudgins</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12514015880">(251) 401-5880</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6013250355" />
-      <div class="info">
-        <div class="name">Gloria Hudson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16013250355">(601) 325-0355</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282292446" />
-      <div class="info">
-        <div class="name">Lark Jones</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282292446">(228) 229-2446</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="3175234841" />
-      <div class="info">
-        <div class="name">Dean Kraner</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:13175234841">(317) 523-4841</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283440124" />
-      <div class="info">
-        <div class="name">Jesse Lewis</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283440124">(228) 344-0124</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286691636" />
-      <div class="info">
-        <div class="name">Patrick Lyons</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286691636">(228) 669-1636</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288615006" />
-      <div class="info">
-        <div class="name">Thomas Lyons</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288615006">(228) 861-5006</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282348242" />
-      <div class="info">
-        <div class="name">Irene Magee</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282348242">(228) 234-8242</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288060030" />
-      <div class="info">
-        <div class="name">Keri Manley</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288060030">(228) 806-0030</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286990273" />
-      <div class="info">
-        <div class="name">Robin McCaleb</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286990273">(228) 699-0273</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="7206304931" />
-      <div class="info">
-        <div class="name">Lisa E. McKim</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:17206304931">(720) 630-4931</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2514061150" />
-      <div class="info">
-        <div class="name">Denise Monroe</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12514061150">(251) 406-1150</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282174374" />
-      <div class="info">
-        <div class="name">Connie Nettles</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282174374">(228) 217-4374</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282231535" />
-      <div class="info">
-        <div class="name">Jaime Norwood</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282231535">(228) 223-1535</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282246895" />
-      <div class="info">
-        <div class="name">Joshlyn Olivier</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282246895">(228) 224-6895</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286692608" />
-      <div class="info">
-        <div class="name">Telicia Partman</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286692608">(228) 669-2608</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288615328" />
-      <div class="info">
-        <div class="name">Lydia Pickard</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288615328">(228) 861-5328</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288608855" />
-      <div class="info">
-        <div class="name">Maria Picolo</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288608855">(228) 860-8855</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="8288179022" />
-      <div class="info">
-        <div class="name">Melette Ramsey</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:18288179022">(828) 817-9022</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9049471875" />
-      <div class="info">
-        <div class="name">Ally Rayne</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19049471875">(904) 947-1875</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288616997" />
-      <div class="info">
-        <div class="name">Sarah Rider</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288616997">(228) 861-6997</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283820177" />
-      <div class="info">
-        <div class="name">Karin Riley</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283820177">(228) 382-0177</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282438907" />
-      <div class="info">
-        <div class="name">Madison Ross</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282438907">(228) 243-8907</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283839090" />
-      <div class="info">
-        <div class="name">Annetta Shaw</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283839090">(228) 383-9090</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282092557" />
-      <div class="info">
-        <div class="name">Angela Smith</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282092557">(228) 209-2557</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2285477935" />
-      <div class="info">
-        <div class="name">Vicki Stallworth</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12285477935">(228) 547-7935</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6015291347" />
-      <div class="info">
-        <div class="name">Brandy Stinson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16015291347">(601) 529-1347</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282974674" />
-      <div class="info">
-        <div class="name">Tanya Swoope</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282974674">(228) 297-4674</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="7326722753" />
-      <div class="info">
-        <div class="name">Rashmi Taormina</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:17326722753">(732) 672-2753</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283285255" />
-      <div class="info">
-        <div class="name">Jodie Wyrick</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283285255">(228) 328-5255</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282162333" />
-      <div class="info">
-        <div class="name">Nancy Stone</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282162333">(228) 216-2333</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283266680" />
-      <div class="info">
-        <div class="name">Jonathan Griffin</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283266680">(228) 326-6680</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282189911" />
-      <div class="info">
-        <div class="name">Christine Hudson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282189911">(228) 218-9911</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2085192612" />
-      <div class="info">
-        <div class="name">Damaris Royalty</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12085192612">(208) 519-2612</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288068738" />
-      <div class="info">
-        <div class="name">David Becher</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288068738">(228) 806-8738</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2513770884" />
-      <div class="info">
-        <div class="name">Liz Wackenhut</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12513770884">(251) 377-0884</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288618486" />
-      <div class="info">
-        <div class="name">Richard Reynolds</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288618486">(228) 861-8486</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282810313" />
-      <div class="info">
-        <div class="name">Libby Rickley</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282810313">(228) 281-0313</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286975479" />
-      <div class="info">
-        <div class="name">John Gomez</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286975479">(228) 697-5479</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282293962" />
-      <div class="info">
-        <div class="name">Mariia Comeau</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282293962">(228) 229-3962</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9857711531" />
-      <div class="info">
-        <div class="name">Jordan Ladner</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19857711531">(985) 771-1531</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282570678" />
-      <div class="info">
-        <div class="name">Kristen Price</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282570678">(228) 257-0678</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282431222" />
-      <div class="info">
-        <div class="name">Nicole Sanchez</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282431222">(228) 243-1222</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6015408522" />
-      <div class="info">
-        <div class="name">Brandon Lewis</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16015408522">(601) 540-8522</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="4046657596" />
-      <div class="info">
-        <div class="name">Shawn Hickam</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:14046657596">(404) 665-7596</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283342241" />
-      <div class="info">
-        <div class="name">Vicki Pace</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283342241">(228) 334-2241</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286971173" />
-      <div class="info">
-        <div class="name">Julie Groue</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286971173">(228) 697-1173</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283274504" />
-      <div class="info">
-        <div class="name">Lauren Panasuk</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283274504">(228) 327-4504</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283729690" />
-      <div class="info">
-        <div class="name">Michaela Simms</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283729690">(228) 372-9690</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283810100" />
-      <div class="info">
-        <div class="name">Lindsey Akins</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283810100">(228) 381-0100</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6195301033" />
-      <div class="info">
-        <div class="name">Saqr Al Dulaimi</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16195301033">(619) 530-1033</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014346823" />
-      <div class="info">
-        <div class="name">Lynn Ann Spiller</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014346823">(601) 434-6823</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283271613" />
-      <div class="info">
-        <div class="name">Candice Anzelde</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283271613">(228) 327-1613</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282641021" />
-      <div class="info">
-        <div class="name">Shirley Ann Ard</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282641021">(228) 264-1021</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283372667" />
-      <div class="info">
-        <div class="name">Tenisha Austin</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283372667">(228) 337-2667</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9855150782" />
-      <div class="info">
-        <div class="name">Nathan Bell</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19855150782">(985) 515-0782</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5047567559" />
-      <div class="info">
-        <div class="name">Becky Bell</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15047567559">(504) 756-7559</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282384581" />
-      <div class="info">
-        <div class="name">Nolan Bobinger</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282384581">(228) 238-4581</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283466781" />
-      <div class="info">
-        <div class="name">Katina Bodden</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283466781">(228) 346-6781</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2284938889" />
-      <div class="info">
-        <div class="name">Eneatra Bolton</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12284938889">(228) 493-8889</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9857749788" />
-      <div class="info">
-        <div class="name">Liz Boudoin</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19857749788">(985) 774-9788</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2285473135" />
-      <div class="info">
-        <div class="name">Sonya Carter</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12285473135">(228) 547-3135</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="8502916645" />
-      <div class="info">
-        <div class="name">Kevin Clarke</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:18502916645">(850) 291-6645</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5049205468" />
-      <div class="info">
-        <div class="name">Patience Clasen</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15049205468">(504) 920-5468</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9854453154" />
-      <div class="info">
-        <div class="name">Damon Cousin</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19854453154">(985) 445-3154</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6012605934" />
-      <div class="info">
-        <div class="name">Christopher Craft</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16012605934">(601) 260-5934</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282814961" />
-      <div class="info">
-        <div class="name">Michael Creekmore</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282814961">(228) 281-4961</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282825502" />
-      <div class="info">
-        <div class="name">Anessa Davidson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282825502">(228) 282-5502</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6018190446" />
-      <div class="info">
-        <div class="name">Charles Dawe</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16018190446">(601) 819-0446</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288614165" />
-      <div class="info">
-        <div class="name">Allen Deal</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288614165">(228) 861-4165</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2284247984" />
-      <div class="info">
-        <div class="name">Jean Denton</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12284247984">(228) 424-7984</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5049081437" />
-      <div class="info">
-        <div class="name">Janet DeOcampo</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15049081437">(504) 908-1437</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6013106838" />
-      <div class="info">
-        <div class="name">Suzanne Dessens</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16013106838">(601) 310-6838</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5049082006" />
-      <div class="info">
-        <div class="name">Mike Deviney</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15049082006">(504) 908-2006</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282237423" />
-      <div class="info">
-        <div class="name">Curtis Douglas</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282237423">(228) 223-7423</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282820819" />
-      <div class="info">
-        <div class="name">Lahela Guzman</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282820819">(228) 282-0819</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282820869" />
-      <div class="info">
-        <div class="name">TJ Dunaway</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282820869">(228) 282-0869</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5048587742" />
-      <div class="info">
-        <div class="name">Rita Ekenta</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15048587742">(504) 858-7742</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283261108" />
-      <div class="info">
-        <div class="name">Lauren L. Esposito</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283261108">(228) 326-1108</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282092652" />
-      <div class="info">
-        <div class="name">George Fassitt</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282092652">(228) 209-2652</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282092650" />
-      <div class="info">
-        <div class="name">Janice Fassitt</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282092650">(228) 209-2650</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282970732" />
-      <div class="info">
-        <div class="name">Christina Fayard</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282970732">(228) 297-0732</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6012702394" />
-      <div class="info">
-        <div class="name">Ryan Galey</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16012702394">(601) 270-2394</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6626031438" />
-      <div class="info">
-        <div class="name">Patricia Garrett</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16626031438">(662) 603-1438</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6012974772" />
-      <div class="info">
-        <div class="name">Anita George</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16012974772">(601) 297-4772</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282349320" />
-      <div class="info">
-        <div class="name">Shannon Gomez</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282349320">(228) 234-9320</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014677176" />
-      <div class="info">
-        <div class="name">Sallie Gray</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014677176">(601) 467-7176</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283826500" />
-      <div class="info">
-        <div class="name">Dwight Green</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283826500">(228) 382-6500</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014668606" />
-      <div class="info">
-        <div class="name">Kathrine Griffith</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014668606">(601) 466-8606</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9852907989" />
-      <div class="info">
-        <div class="name">Windol Griswold</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19852907989">(985) 290-7989</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="8504819804" />
-      <div class="info">
-        <div class="name">Olivia J. Hanson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:18504819804">(850) 481-9804</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="7152400364" />
-      <div class="info">
-        <div class="name">Courtney Harper</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:17152400364">(715) 240-0364</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2286694445" />
-      <div class="info">
-        <div class="name">Velveda Harried</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12286694445">(228) 669-4445</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283439047" />
-      <div class="info">
-        <div class="name">Carol L. Henderson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283439047">(228) 343-9047</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014084941" />
-      <div class="info">
-        <div class="name">Jeremy Hester</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014084941">(601) 408-4941</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014083318" />
-      <div class="info">
-        <div class="name">Ebonee Hester</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014083318">(601) 408-3318</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6015514455" />
-      <div class="info">
-        <div class="name">Roman Holmes</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16015514455">(601) 551-4455</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9859695058" />
-      <div class="info">
-        <div class="name">Yvonne Hulsey</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19859695058">(985) 969-5058</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282165560" />
-      <div class="info">
-        <div class="name">Yolanda Hunt</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282165560">(228) 216-5560</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283831006" />
-      <div class="info">
-        <div class="name">Jeffrey Huntley</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283831006">(228) 383-1006</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6015492668" />
-      <div class="info">
-        <div class="name">Brittany Hutchinson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16015492668">(601) 549-2668</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="7193313867" />
-      <div class="info">
-        <div class="name">Gabriel Jaime</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:17193313867">(719) 331-3867</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9856885466" />
-      <div class="info">
-        <div class="name">Colette Jeansonne</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19856885466">(985) 688-5466</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="8327274041" />
-      <div class="info">
-        <div class="name">Muriah Jenkins</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:18327274041">(832) 727-4041</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5049313786" />
-      <div class="info">
-        <div class="name">Jacqueline Johnson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15049313786">(504) 931-3786</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014084571" />
-      <div class="info">
-        <div class="name">Carmen Kendrick</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014084571">(601) 408-4571</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282654435" />
-      <div class="info">
-        <div class="name">Candi Key</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282654435">(228) 265-4435</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6013258859" />
-      <div class="info">
-        <div class="name">Holly Knight</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16013258859">(601) 325-8859</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6017957971" />
-      <div class="info">
-        <div class="name">Cassidy Ladner</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16017957971">(601) 795-7971</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288600145" />
-      <div class="info">
-        <div class="name">Tracy Lamey</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288600145">(228) 860-0145</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282189911" />
-      <div class="info">
-        <div class="name">Kelly Lane</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282189911">(228) 218-9911</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6018189369" />
-      <div class="info">
-        <div class="name">Agustina Leal</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16018189369">(601) 818-9369</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014631400" />
-      <div class="info">
-        <div class="name">Kaleb Lee</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014631400">(601) 463-1400</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282356798" />
-      <div class="info">
-        <div class="name">Jacqueline Levy</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282356798">(228) 235-6798</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283136285" />
-      <div class="info">
-        <div class="name">Khari Levy</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283136285">(228) 313-6285</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2258921867" />
-      <div class="info">
-        <div class="name">Jeffery Lindsay</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12258921867">(225) 892-1867</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282383912" />
-      <div class="info">
-        <div class="name">Jessica Long</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282383912">(228) 238-3912</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9855098699" />
-      <div class="info">
-        <div class="name">Tiffany Lord</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19855098699">(985) 509-8699</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6019350956" />
-      <div class="info">
-        <div class="name">Brandon McDonald</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16019350956">(601) 935-0956</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014673427" />
-      <div class="info">
-        <div class="name">Ernest McInnis</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014673427">(601) 467-3427</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6014471949" />
-      <div class="info">
-        <div class="name">Christy McLemore</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16014471949">(601) 447-1949</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282345544" />
-      <div class="info">
-        <div class="name">Yasmin Mohiuddin</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282345544">(228) 234-5544</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5043907479" />
-      <div class="info">
-        <div class="name">Mark Montet</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15043907479">(504) 390-7479</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="7605774706" />
-      <div class="info">
-        <div class="name">Daniel Morales</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:17605774706">(760) 577-4706</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2289181273" />
-      <div class="info">
-        <div class="name">Crystal Nelson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12289181273">(228) 918-1273</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9857880291" />
-      <div class="info">
-        <div class="name">Lena Nesbit</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19857880291">(985) 788-0291</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282829272" />
-      <div class="info">
-        <div class="name">Kim Nguyen</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282829272">(228) 282-9272</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2284475269" />
-      <div class="info">
-        <div class="name">Tammy Nguyen</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12284475269">(228) 447-5269</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9857102028" />
-      <div class="info">
-        <div class="name">Jeri Nowell</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19857102028">(985) 710-2028</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283803312" />
-      <div class="info">
-        <div class="name">Kari O&#x27;Neil</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283803312">(228) 380-3312</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283691730" />
-      <div class="info">
-        <div class="name">Edward Ortiz</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283691730">(228) 369-1730</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5044000828" />
-      <div class="info">
-        <div class="name">Arlene Perkins</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15044000828">(504) 400-0828</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6013374288" />
-      <div class="info">
-        <div class="name">Angela Peterson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16013374288">(601) 337-4288</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6782968314" />
-      <div class="info">
-        <div class="name">Jay Quiles</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16782968314">(678) 296-8314</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2288607165" />
-      <div class="info">
-        <div class="name">Robert Reeder</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12288607165">(228) 860-7165</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6012971375" />
-      <div class="info">
-        <div class="name">Cathy Reeves</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16012971375">(601) 297-1375</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282355495" />
-      <div class="info">
-        <div class="name">Raegan Robinson</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282355495">(228) 235-5495</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="8595447211" />
-      <div class="info">
-        <div class="name">Amy Rose</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:18595447211">(859) 544-7211</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="3373036757" />
-      <div class="info">
-        <div class="name">Amy Rugama</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:13373036757">(337) 303-6757</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="7402439525" />
-      <div class="info">
-        <div class="name">Carley Sark</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:17402439525">(740) 243-9525</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5049751690" />
-      <div class="info">
-        <div class="name">Lori Scott</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15049751690">(504) 975-1690</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282386263" />
-      <div class="info">
-        <div class="name">Larry Semski</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282386263">(228) 238-6263</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9857075684" />
-      <div class="info">
-        <div class="name">Wayne Setliff</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19857075684">(985) 707-5684</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283839387" />
-      <div class="info">
-        <div class="name">Kerry Shows</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283839387">(228) 383-9387</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282785549" />
-      <div class="info">
-        <div class="name">Roxanne Shumaker</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282785549">(228) 278-5549</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9857688642" />
-      <div class="info">
-        <div class="name">Erin L. Singletary</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19857688642">(985) 768-8642</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5043570541" />
-      <div class="info">
-        <div class="name">Shanika Slaughter</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15043570541">(504) 357-0541</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282746918" />
-      <div class="info">
-        <div class="name">Lakenya Spann</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282746918">(228) 274-6918</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2283822388" />
-      <div class="info">
-        <div class="name">Christian Steward</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12283822388">(228) 382-2388</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="5044356397" />
-      <div class="info">
-        <div class="name">Shana Stewart</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:15044356397">(504) 435-6397</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="2282631963" />
-      <div class="info">
-        <div class="name">Glenn Stewart</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:12282631963">(228) 263-1963</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="6012707847" />
-      <div class="info">
-        <div class="name">Melody Stroka</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:16012707847">(601) 270-7847</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="3185000846" />
-      <div class="info">
-        <div class="name">Jennifer Tagliarino</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:13185000846">(318) 500-0846</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="9014838448" />
-      <div class="info">
-        <div class="name">Elijah Thomas</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:19014838448">(901) 483-8448</a>
-        </div>
-      </div>
-    </div>
-    <div class="agent">
-      <input type="checkbox" data-phone="8503768369" />
-      <div class="info">
-        <div class="name">Chelsea Tully</div>
-        <div class="phone-row">
-          <div class="phone-label">Tap to text:</div>
-          <a class="phone" href="sms:18503768369">(850) 376-8369</a>
+          <a class="phone" href="#">(228) 697-4482</a>
         </div>
       </div>
     </div>

@@ -20,14 +20,21 @@ function isAuthed(req){
   return sig === expect
 }
 
-async function ensureAgentsTable(){
+async function ensureLeadsTable(){
   try {
     const conn = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL
     if (conn) {
       const cfg = pgConfigFromUrl(conn)
       const client = cfg ? new PgClient(cfg) : new PgClient({ connectionString: conn, ssl: { rejectUnauthorized: false, require: true } })
       await client.connect()
-      await client.query('CREATE TABLE IF NOT EXISTS agents (id serial primary key, name text not null, phone text unique not null, brokerage text)')
+      await client.query('CREATE TABLE IF NOT EXISTS leads (id serial primary key, phone text unique not null, contact_name text, organization_name text, organization_type text, city text, county text, title text, email text)')
+      try { await client.query('ALTER TABLE leads ADD COLUMN IF NOT EXISTS name text') } catch(_){}
+      try { await client.query('ALTER TABLE leads ADD COLUMN IF NOT EXISTS organization text') } catch(_){}
+      try { await client.query('UPDATE leads SET contact_name = COALESCE(contact_name, name)') } catch(_){}
+      try { await client.query('UPDATE leads SET organization_name = COALESCE(organization_name, organization)') } catch(_){}
+      try {
+        await client.query('INSERT INTO leads(contact_name, phone, organization_name) SELECT name, phone, brokerage FROM agents ON CONFLICT (phone) DO NOTHING')
+      } catch (_) {}
       await client.end()
     }
   } catch (_) { /* ignore */ }
@@ -45,7 +52,7 @@ function readJson(req){
 
 export default async function handler(req, res) {
   if(!isAuthed(req)){ res.status(401).json({ error: 'unauthorized' }); return }
-  await ensureAgentsTable()
+  await ensureLeadsTable()
 
   if (req.method === 'GET') {
     try {
@@ -53,7 +60,7 @@ export default async function handler(req, res) {
       const cfg = pgConfigFromUrl(conn)
       const client = cfg ? new PgClient(cfg) : new PgClient({ connectionString: conn, ssl: { rejectUnauthorized: false, require: true } })
       await client.connect()
-      const r = await client.query('SELECT name, phone, brokerage FROM agents ORDER BY name')
+      const r = await client.query('SELECT COALESCE(contact_name,name) AS contact_name, phone, COALESCE(organization_name,organization) AS organization_name, organization_type, city, county, title, email FROM leads ORDER BY contact_name NULLS LAST, organization_name NULLS LAST')
       await client.end()
       res.status(200).json(r.rows)
     } catch (_) { res.status(200).json([]) }
@@ -70,19 +77,25 @@ export default async function handler(req, res) {
       const client = cfg ? new PgClient(cfg) : new PgClient({ connectionString: conn, ssl: { rejectUnauthorized: false, require: true } })
       await client.connect()
       for (const it of items) {
-        const name = String(it.name || 'Unknown').trim()
-        const brokerage = String(it.brokerage || '').trim()
-        let phone = String(it.phone || '').replace(/\D/g, '')
+        const phoneRaw = String(it.phone || '').replace(/\D/g, '')
+        let phone = phoneRaw
         if (phone.length === 11 && phone.startsWith('1')) phone = phone.slice(1)
         if (phone.length !== 10) continue
-        await client.query('INSERT INTO agents(name, phone, brokerage) VALUES($1, $2, $3) ON CONFLICT (phone) DO UPDATE SET name=EXCLUDED.name, brokerage=EXCLUDED.brokerage', [name, phone, brokerage])
-        inserted.push({ name, phone, brokerage })
+        const contact_name = String(it.contact_name || it.name || 'Unknown').trim()
+        const organization_name = String(it.organization_name || it.organization || '').trim()
+        const organization_type = String(it.organization_type || it.org_type || '').trim()
+        const city = String(it.city || '').trim()
+        const county = String(it.county || '').trim()
+        const title = String(it.title || '').trim()
+        const email = String(it.email || '').trim()
+        await client.query('INSERT INTO leads(phone, contact_name, organization_name, organization_type, city, county, title, email) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (phone) DO UPDATE SET contact_name=EXCLUDED.contact_name, organization_name=EXCLUDED.organization_name, organization_type=EXCLUDED.organization_type, city=EXCLUDED.city, county=EXCLUDED.county, title=EXCLUDED.title, email=EXCLUDED.email', [phone, contact_name, organization_name, organization_type, city, county, title, email])
+        inserted.push({ phone, contact_name, organization_name, organization_type, city, county, title, email })
       }
       await client.end()
       res.status(200).json({ inserted })
       return
     } catch (e) {
-      console.error('agents POST error', e && e.message ? e.message : e)
+      console.error('leads POST error', e && e.message ? e.message : e)
       res.status(500).json({ error: 'server_error' })
       return
     }

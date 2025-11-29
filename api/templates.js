@@ -30,7 +30,11 @@ async function ensureDDL(){
   const cfg = { host:u.hostname, port:Number(u.port)||5432, database:(u.pathname||'/postgres').slice(1), user:decodeURIComponent(u.username||''), password:decodeURIComponent(u.password||''), ssl:{ require:true, rejectUnauthorized:false } }
   const c = new PgClient(cfg)
   await c.connect()
+  try { await c.query('CREATE EXTENSION IF NOT EXISTS pgcrypto') } catch(_){}
   await c.query('CREATE TABLE IF NOT EXISTS templates (id uuid default gen_random_uuid() primary key, name text not null, text text not null, is_default boolean not null default false, updated_at timestamptz not null default now())')
+  try { await c.query('ALTER TABLE templates ADD COLUMN IF NOT EXISTS subject text') } catch(_){}
+  try { await c.query("ALTER TABLE templates ADD COLUMN IF NOT EXISTS channel text") } catch(_){}
+  try { await c.query("UPDATE templates SET channel='sms' WHERE channel IS NULL OR channel='' ") } catch(_){}
   await c.end()
 }
 function readJson(req){
@@ -48,7 +52,7 @@ export default async function handler(req, res){
   await client.connect()
   try{
     if(req.method==='GET'){
-      const r = await client.query('SELECT id, name, text, is_default FROM templates ORDER BY updated_at DESC')
+      const r = await client.query('SELECT id, name, text, subject, channel, is_default FROM templates ORDER BY updated_at DESC')
       res.status(200).json(r.rows)
       return
     }
@@ -60,13 +64,16 @@ export default async function handler(req, res){
       for(const it of items){
         const name = String(it.name||'Untitled').trim()
         const text = String(it.text||'').trim()
+        const subject = String(it.subject||'').trim()
+        let channel = String(it.channel||'sms').trim().toLowerCase()
+        channel = channel==='email' ? 'email' : 'sms'
         if(!text){ continue }
         if(it.id){
-          await client.query('UPDATE templates SET name=$1, text=$2, updated_at=now() WHERE id=$3', [name, text, it.id])
-          inserted.push({ id: it.id, name, text })
+          await client.query('UPDATE templates SET name=$1, text=$2, subject=$3, channel=$4, updated_at=now() WHERE id=$5', [name, text, subject, channel, it.id])
+          inserted.push({ id: it.id, name, text, subject, channel })
         } else {
-          const r = await client.query('INSERT INTO templates(name, text) VALUES($1,$2) RETURNING id', [name, text])
-          inserted.push({ id: r.rows[0].id, name, text })
+          const r = await client.query('INSERT INTO templates(name, text, subject, channel) VALUES($1,$2,$3,$4) RETURNING id', [name, text, subject, channel])
+          inserted.push({ id: r.rows[0].id, name, text, subject, channel })
         }
       }
       res.status(200).json({ inserted })
